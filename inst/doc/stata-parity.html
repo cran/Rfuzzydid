@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Stata Parity: Replicating Stata fuzzydid in R</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Stata Parity: Replicating Stata fuzzydid in
+R</h1>
+
+
+
+<div id="introduction" class="section level1">
+<h1>Introduction</h1>
+<p>This vignette is a parity check between <code>Rfuzzydid</code> and
+Stata’s <code>fuzzydid</code>. Each section runs an R example and, where
+possible, compares against frozen Stata outputs used in the test
+suite.</p>
+<p>The Stata snippets assume the Stata <code>fuzzydid</code> command is
+already installed locally; <code>Rfuzzydid</code> no longer bundles the
+<code>.ado</code> sources.</p>
+<p>The shared estimators come from de Chaisemartin and D’Haultfoeuille
+(2018): local average treatment effects (LATE) and local quantile
+treatment effects under fuzzy DID assumptions.</p>
+</div>
+<div id="simulated-data-example" class="section level1">
+<h1>Simulated Data Example</h1>
+<p>We start with a simple two-period, two-group design:</p>
+<ul>
+<li>A control group (G = 0) observed in periods T = 0 and T = 1</li>
+<li>A treatment group (G = 1) observed in periods T = 0 and T = 1</li>
+<li>Treatment uptake D that increases more in the treatment group
+between periods</li>
+<li>Outcome Y that responds to treatment</li>
+</ul>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">50321</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>n_cell <span class="ot">&lt;-</span> <span class="dv">120</span>  <span class="co"># observations per cell</span></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co"># Helper function to create each (G, T) cell</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>make_cell <span class="ot">&lt;-</span> <span class="cf">function</span>(g, t, prob_d) {</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n_cell, <span class="at">size =</span> <span class="dv">1</span>, <span class="at">prob =</span> prob_d)</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>  <span class="co"># Outcome: base + group effect + time effect + treatment effect + noise</span></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> g <span class="sc">+</span> <span class="fl">0.4</span> <span class="sc">*</span> t <span class="sc">+</span> <span class="fl">2.0</span> <span class="sc">*</span> d <span class="sc">+</span> <span class="fu">sin</span>(<span class="fu">seq_len</span>(n_cell) <span class="sc">/</span> <span class="dv">7</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">y =</span> y, <span class="at">g =</span> g, <span class="at">t =</span> t, <span class="at">d =</span> d)</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>}</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co"># Build the four cells</span></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>  <span class="fu">make_cell</span>(<span class="at">g =</span> <span class="dv">0</span>, <span class="at">t =</span> <span class="dv">0</span>, <span class="at">prob_d =</span> <span class="fl">0.20</span>),  <span class="co"># Control group, baseline</span></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  <span class="fu">make_cell</span>(<span class="at">g =</span> <span class="dv">0</span>, <span class="at">t =</span> <span class="dv">1</span>, <span class="at">prob_d =</span> <span class="fl">0.40</span>),  <span class="co"># Control group, follow-up  </span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>  <span class="fu">make_cell</span>(<span class="at">g =</span> <span class="dv">1</span>, <span class="at">t =</span> <span class="dv">0</span>, <span class="at">prob_d =</span> <span class="fl">0.30</span>),  <span class="co"># Treatment group, baseline</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>  <span class="fu">make_cell</span>(<span class="at">g =</span> <span class="dv">1</span>, <span class="at">t =</span> <span class="dv">1</span>, <span class="at">prob_d =</span> <span class="fl">0.80</span>)   <span class="co"># Treatment group, follow-up</span></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>)</span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="co"># Verify cell sizes and treatment rates</span></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="fu">aggregate</span>(<span class="fu">cbind</span>(<span class="at">n =</span> d) <span class="sc">~</span> g <span class="sc">+</span> t, <span class="at">data =</span> df, <span class="at">FUN =</span> <span class="cf">function</span>(x) <span class="fu">c</span>(<span class="at">n =</span> <span class="fu">length</span>(x), <span class="at">mean =</span> <span class="fu">mean</span>(x)))</span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a><span class="co">#&gt;   g t         n.n      n.mean</span></span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a><span class="co">#&gt; 1 0 0 120.0000000   0.1583333</span></span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="co">#&gt; 2 1 0 120.0000000   0.2916667</span></span>
+<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a><span class="co">#&gt; 3 0 1 120.0000000   0.4333333</span></span>
+<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a><span class="co">#&gt; 4 1 1 120.0000000   0.8083333</span></span>
+<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a></span>
+<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a><span class="co"># Save fixture used by most examples for direct Stata comparison</span></span>
+<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">requireNamespace</span>(<span class="st">&quot;haven&quot;</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)) {</span>
+<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a>  haven<span class="sc">::</span><span class="fu">write_dta</span>(df, <span class="st">&quot;stata-parity-sim-fixture.dta&quot;</span>)</span>
+<span id="cb1-32"><a href="#cb1-32" tabindex="-1"></a>}</span></code></pre></div>
+<p>The treatment rate jumps from 30% to 80% in the treated group and
+from 20% to 40% in controls. That gap in treatment uptake changes is the
+first stage that identifies fuzzy DID effects.</p>
+</div>
+<div id="basic-estimation" class="section level1">
+<h1>Basic Estimation</h1>
+<div id="wald-did-wald-tc-and-wald-cic" class="section level2">
+<h2>Wald-DID, Wald-TC, and Wald-CIC</h2>
+<p>We request the three main LATE estimators:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  <span class="at">formula =</span> y <span class="sc">~</span> d,</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="at">group =</span> <span class="st">&quot;g&quot;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  <span class="at">time =</span> <span class="st">&quot;t&quot;</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  <span class="at">did =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  <span class="at">tc =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  <span class="at">cic =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>  <span class="at">breps =</span> <span class="dv">50</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>)</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="fu">summary</span>(fit)</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; LATE estimators</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co">#&gt; |estimator | estimate| std.error| conf.low| conf.high|</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt; |:---------|--------:|---------:|--------:|---------:|</span></span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt; |W_DID     | 2.000000| 0.4679188| 1.088768|  2.960728|</span></span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt; |W_TC      | 1.973204| 0.2333661| 1.526637|  2.309330|</span></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt; |W_CIC     | 2.222098| 0.2028711| 1.820405|  2.545051|</span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a></span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a>stata_basic <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a>  <span class="at">W_DID =</span> <span class="fl">2.00000000000000</span>,</span>
+<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a>  <span class="at">W_TC =</span> <span class="fl">1.97320415000280</span>,</span>
+<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a>  <span class="at">W_CIC =</span> <span class="fl">2.22209836585117</span></span>
+<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a>)</span>
+<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a>r_basic <span class="ot">&lt;-</span> <span class="fu">setNames</span>(fit<span class="sc">$</span>late<span class="sc">$</span>estimate, fit<span class="sc">$</span>late<span class="sc">$</span>estimator)[<span class="fu">names</span>(stata_basic)]</span>
+<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a>basic_cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a>  <span class="at">estimator =</span> <span class="fu">names</span>(stata_basic),</span>
+<span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a>  <span class="at">R =</span> <span class="fu">unname</span>(r_basic),</span>
+<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a>  <span class="at">Stata =</span> <span class="fu">unname</span>(stata_basic),</span>
+<span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a>  <span class="at">abs_diff =</span> <span class="fu">abs</span>(<span class="fu">unname</span>(r_basic) <span class="sc">-</span> <span class="fu">unname</span>(stata_basic))</span>
+<span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a>)</span>
+<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(basic_cmp, <span class="at">digits =</span> <span class="dv">8</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">estimator</th>
+<th align="right">R</th>
+<th align="right">Stata</th>
+<th align="right">abs_diff</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">W_DID</td>
+<td align="right">2.000000</td>
+<td align="right">2.000000</td>
+<td align="right">0e+00</td>
+</tr>
+<tr class="even">
+<td align="left">W_TC</td>
+<td align="right">1.973204</td>
+<td align="right">1.973204</td>
+<td align="right">8e-08</td>
+</tr>
+<tr class="odd">
+<td align="left">W_CIC</td>
+<td align="right">2.222098</td>
+<td align="right">2.222098</td>
+<td align="right">5e-08</td>
+</tr>
+</tbody>
+</table>
+<p>The table reports point estimates, bootstrap standard errors, and
+percentile confidence intervals.</p>
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>fuzzydid <span class="fu">y</span> g t <span class="kw">d</span>, did tc cic breps(50)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(b_LATE)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(se_LATE)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(ci_LATE)</span></code></pre></div>
+</div>
+<div id="extracting-results-programmatically" class="section level2">
+<h2>Extracting Results Programmatically</h2>
+<p><code>modelsummary</code> gives a compact table that is easy to pass
+into reports:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">library</span>(modelsummary)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>modelsummary<span class="sc">::</span><span class="fu">modelsummary</span>(fit)</span></code></pre></div>
+<!-- preamble start -->
+
+    <script>// TinyTable JavaScript Framework
+// Function factory for creating table-specific operations
+window.TinyTable = {
+  // Helper to create Tabulator instance with Luxon dependency
+  createTabulator: function(elementId, config) {
+    const { DateTime } = window.luxon || {};
+    return new Tabulator(elementId, {
+      dependencies: { DateTime },
+      ...config
+    });
+  },
+
+  createTableFunctions: function (tableId) {
+    const spans = []; // {top, left, rowspan, colspan}
+
+    function resolveToAnchor(i, j) {
+      // find if (i,j) is inside any span; return that span's anchor if so
+      for (const s of spans) {
+        if (
+          i >= s.top && i < s.top + s.rowspan &&
+          j >= s.left && j < s.left + s.colspan
+        ) {
+          return { i: s.top, j: s.left };
+        }
+      }
+      return { i, j };
+    }
+
+    return {
+      styleCell: function (i, j, css_id) {
+        // normalize possible string indices
+        i = +i; j = +j;
+
+        const table = document.getElementById(tableId);
+        const { i: ai, j: aj } = resolveToAnchor(i, j);
+        const cell = table.querySelector(`[data-row="${ai}"][data-col="${aj}"]`);
+        if (!cell) return; // silently skip if not found (e.g., removed)
+        cell.classList.add(css_id);
+      },
+
+      spanCell: function (i, j, rowspan, colspan) {
+        i = +i; j = +j;
+
+        const table = document.getElementById(tableId);
+        const targetCell = table.querySelector(`[data-row="${i}"][data-col="${j}"]`);
+        if (!targetCell) {
+          console.warn(`Cell at (${i}, ${j}) not found.`);
+          return;
+        }
+
+        // record span so future styleCell calls map to the anchor
+        spans.push({ top: i, left: j, rowspan, colspan });
+
+        // remove covered cells (except anchor)
+        const cellsToRemove = [];
+        for (let r = 0; r < rowspan; r++) {
+          for (let c = 0; c < colspan; c++) {
+            if (r === 0 && c === 0) continue;
+            const cell = table.querySelector(`[data-row="${i + r}"][data-col="${j + c}"]`);
+            if (cell) cellsToRemove.push(cell);
+          }
+        }
+        cellsToRemove.forEach(cell => cell.remove());
+
+        // set HTML attributes for clarity/serialization
+        targetCell.setAttribute('rowspan', rowspan);
+        targetCell.setAttribute('colspan', colspan);
+      }
+    };
+  }
+};
+
+// =============================================================================
+// TABULATOR CUSTOM FORMATTERS (revised)
+// =============================================================================
+
+// SVG sparkline
+function tinytable_sparkline(cell, p = {}) {
+  let values = cell.getValue() ?? [];
+  if (!Array.isArray(values)) values = [values];
+  // coerce to finite numbers & strip NaNs
+  values = values.map(Number).filter(Number.isFinite);
+  const n = values.length;
+  if (n === 0) return "";
+
+  const w = p.width ?? 120, h = p.height ?? 30, pad = p.pad ?? 2;
+  const color = p.color ?? "currentColor", sw = p.strokeWidth ?? 1.5;
+  const fill = p.fillArea ?? false;
+  const showDots = p.showDots ?? false;
+  const dotR = p.dotRadius ?? 1.75;
+  const ariaLabel = p.ariaLabel ?? `sparkline with ${n} points`;
+
+  // single pass for min/max
+  let min = Infinity, max = -Infinity;
+  for (let v of values) { if (v < min) min = v; if (v > max) max = v; }
+  const span = (max - min) || 1;
+
+  const x = i => pad + (i * (w - 2 * pad)) / Math.max(n - 1, 1);
+  const y = v => h - pad - ((v - min) * (h - 2 * pad)) / span;
+
+  let d = `M ${x(0)},${y(values[0])}`;
+  for (let i = 1; i < n; i++) d += ` L ${x(i)},${y(values[i])}`;
+
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.setAttribute("width", w);
+  svg.setAttribute("height", h);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", ariaLabel);
+
+  const path = document.createElementNS(NS, "path");
+  path.setAttribute("stroke", color);
+  path.setAttribute("stroke-width", sw);
+  path.setAttribute("vector-effect", "non-scaling-stroke");
+
+  if (fill) {
+    const area = document.createElementNS(NS, "path");
+    area.setAttribute("d", d + ` L ${x(n - 1)},${h - pad} L ${x(0)},${h - pad} Z`);
+    area.setAttribute("fill", color);
+    area.setAttribute("fill-opacity", p.fillOpacity ?? 0.25);
+    svg.appendChild(area);
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "none");
+  } else {
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "none");
+  }
+  svg.appendChild(path);
+
+  if (showDots) {
+    const dot = (i) => {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", x(i));
+      c.setAttribute("cy", y(values[i]));
+      c.setAttribute("r", dotR);
+      c.setAttribute("fill", color);
+      return c;
+    };
+    if (p.dots === "end") svg.appendChild(dot(n - 1));
+    else if (p.dots === "minmax") {
+      const iMin = values.indexOf(min), iMax = values.indexOf(max);
+      svg.appendChild(dot(iMin)); svg.appendChild(dot(iMax));
+    } else if (p.dots === true) {
+      for (let i = 0; i < n; i++) svg.appendChild(dot(i));
+    }
+  }
+
+  if (p.title) {
+    const title = document.createElementNS(NS, "title");
+    title.textContent = p.title;
+    svg.appendChild(title);
+  }
+
+  return svg;
+}
+
+// Canvas histogram
+function tinytable_histogram(cell, p = {}) {
+  let data = cell.getValue() ?? [];
+  if (!Array.isArray(data)) data = [data];
+  data = data.map(Number).filter(Number.isFinite);
+  const n = data.length;
+  if (n === 0) return "";
+
+  const cssWidth = p.width ?? 120;
+  const cssHeight = p.height ?? 30;
+  const color = p.color ?? "currentColor";
+  const gap = p.gap ?? 1;         // px gap between bars
+  const pad = p.pad ?? 0;         // inner padding
+  const ariaLabel = p.ariaLabel ?? `histogram with ${n} observations`;
+
+  // robust bins: Sturges as default; allow override
+  const k = Math.max(1, Math.min(64, p.bins ?? Math.ceil(Math.log2(n) + 1)));
+
+  // stats
+  let min = Infinity, max = -Infinity;
+  for (let v of data) { if (v < min) min = v; if (v > max) max = v; }
+
+  // zero-range safeguard -> single centered bar
+  const range = max - min;
+  const binWidth = range > 0 ? range / k : 1;
+
+  const bins = new Array(k).fill(0);
+  if (range === 0) {
+    // put all mass in the middle bin
+    bins[Math.floor(k / 2)] = n;
+  } else {
+    for (let v of data) {
+      let idx = Math.floor((v - min) / binWidth);
+      if (idx >= k) idx = k - 1; // clamp max edge
+      bins[idx]++;
+    }
+  }
+  const maxCount = Math.max(...bins, 1);
+
+  // HiDPI / Retina crispness
+  const dpr = window.devicePixelRatio || 1;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(cssWidth * dpr);
+  canvas.height = Math.round(cssHeight * dpr);
+  canvas.style.width = cssWidth + "px";
+  canvas.style.height = cssHeight + "px";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", ariaLabel);
+
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, cssWidth, cssHeight);
+  ctx.fillStyle = color;
+
+  const innerW = cssWidth - pad * 2;
+  const innerH = cssHeight - pad * 2;
+  const barW = innerW / k;
+
+  for (let i = 0; i < k; i++) {
+    const h = (bins[i] / maxCount) * innerH;
+    const x = pad + i * barW;
+    const y = cssHeight - pad - h;
+    // 0.5 translate helps crisp vertical edges on some displays
+    ctx.fillRect(Math.round(x) + 0.5, Math.floor(y), Math.max(0, barW - gap), Math.ceil(h));
+  }
+
+  if (p.title) canvas.title = p.title;
+  return canvas;
+}
+
+// Unified sorter that uses hidden rank field
+function tinytable_rank_sorter(a, b, aRow, bRow, column, dir, sorterParams) {
+  const rankField = sorterParams.rankField;
+  const aVal = aRow.getData()[rankField] || 0;
+  const bVal = bRow.getData()[rankField] || 0;
+  return aVal - bVal;
+}
+</script>
+
+    <script>
+      // Create table-specific functions using external factory
+      const tableFns_s8cf463efb37gydtvp9e = TinyTable.createTableFunctions("tinytable_s8cf463efb37gydtvp9e");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '15', j: 2 } ], css_id: 'tinytable_css_g8af2dgs5hvc9ky67vl2',}, 
+          { positions: [ { i: '6', j: 2 } ], css_id: 'tinytable_css_n0db6c7im7iu4udjwj5f',}, 
+          { positions: [ { i: '1', j: 2 }, { i: '2', j: 2 }, { i: '3', j: 2 }, { i: '4', j: 2 }, { i: '5', j: 2 }, { i: '7', j: 2 }, { i: '8', j: 2 }, { i: '9', j: 2 }, { i: '10', j: 2 }, { i: '11', j: 2 }, { i: '12', j: 2 }, { i: '13', j: 2 }, { i: '14', j: 2 } ], css_id: 'tinytable_css_tixdcyxbevnatthub6v8',}, 
+          { positions: [ { i: '0', j: 2 } ], css_id: 'tinytable_css_885w8jljad6vgq067tfb',}, 
+          { positions: [ { i: '15', j: 1 } ], css_id: 'tinytable_css_tdiiab0pkh4keu9hww07',}, 
+          { positions: [ { i: '6', j: 1 } ], css_id: 'tinytable_css_e0629m9clcgsq3nn37xi',}, 
+          { positions: [ { i: '1', j: 1 }, { i: '2', j: 1 }, { i: '3', j: 1 }, { i: '4', j: 1 }, { i: '5', j: 1 }, { i: '7', j: 1 }, { i: '8', j: 1 }, { i: '9', j: 1 }, { i: '10', j: 1 }, { i: '11', j: 1 }, { i: '12', j: 1 }, { i: '13', j: 1 }, { i: '14', j: 1 } ], css_id: 'tinytable_css_ioy9hs42p5ek7hpmvma6',}, 
+          { positions: [ { i: '0', j: 1 } ], css_id: 'tinytable_css_segi08oo3heywd6q2l3z',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_s8cf463efb37gydtvp9e.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script>
+
+    <style type="text/css">
+
+
+.tinytable {
+
+--tt-text-color: inherit;
+--tt-line-color: black;
+--tt-border-color: var(--tt-line-color);
+--tt-striped-bg: rgba(0, 0, 0, .05);
+--tt-hover-bg: rgba(0, 0, 0, .075);
+--tt-background-color: transparent;
+--tt-footnote-bg: var(--tt-background-color);
+
+--tt-cell-padding: .5rem;
+--tt-cell-padding-sm: calc(var(--tt-cell-padding) / 2);
+--tt-table-margin: .5rem 0;
+--tt-caption-padding: .5rem 0;
+--tt-footnote-padding: .2rem .5rem;
+--tt-footnote-first-padding-top: .5rem;
+--tt-footnote-gap: .1rem;
+--tt-container-padding: 10px;
+
+--tt-font-size-footnote: 0.875rem;
+--tt-font-size-caption: 1rem;
+--tt-font-size-sup: 0.75em;
+--tt-line-height-footnote: 1.25;
+--tt-line-height-footnote-tight: 1.2;
+--tt-font-weight-header: normal;
+
+--tt-cell-valign: top;
+--tt-header-align: left;
+--tt-header-valign: bottom;
+--tt-caption-align: var(--tt-header-align);
+--tt-caption-side: top;
+
+--tt-table-width: 100%;
+
+--tt-border-width: 1px;
+--tt-border-width-tbody: 2px;
+}
+
+.tinytable {
+width: var(--tt-table-width);
+margin: var(--tt-table-margin);
+border-collapse: collapse;
+background-color: var(--tt-background-color);
+color: var(--tt-text-color);
+font-family: inherit;
+-webkit-font-smoothing: antialiased;
+-moz-osx-font-smoothing: grayscale;
+}
+.tinytable *:not(mjx-container):not(mjx-container *) {
+font-family: inherit;
+}
+
+.tinytable th,
+.tinytable td {
+position: relative;
+padding: var(--tt-cell-padding);
+vertical-align: var(--tt-cell-valign);
+}
+.tinytable thead th {
+text-align: var(--tt-header-align);
+vertical-align: var(--tt-header-valign);
+font-weight: var(--tt-font-weight-header);
+border-bottom: none;
+}
+.tinytable thead th[align="center"] {
+text-align: center;
+}
+.tinytable tbody + tbody {
+border-top: var(--tt-border-width-tbody) solid var(--tt-border-color);
+}
+
+
+.tinytable-sm th,
+.tinytable-sm td {
+padding: var(--tt-cell-padding-sm);
+}
+
+.tinytable-bordered {
+border: var(--tt-border-width) solid var(--tt-border-color);
+}
+.tinytable-bordered th,
+.tinytable-bordered td {
+border: var(--tt-border-width) solid var(--tt-border-color);
+}
+
+.tinytable-striped tbody tr:nth-of-type(odd) {
+background-color: var(--tt-striped-bg);
+}
+
+.tinytable-hover tbody tr:hover {
+background-color: var(--tt-hover-bg);
+}
+
+.tinytable-responsive {
+width: var(--tt-table-width);
+overflow-x: auto;
+-webkit-overflow-scrolling: touch;
+}
+
+.tinytable :is(td, th)[class*="tinytable_css_"] {
+position: relative;
+
+--border-top: 0;
+--border-right: 0;
+--border-bottom: 0;
+--border-left: 0;
+
+--line-color-top: currentColor;
+--line-color-right: currentColor;
+--line-color-bottom: currentColor;
+--line-color-left: currentColor;
+
+--line-width-top: 0.1em;
+--line-width-right: 0.1em;
+--line-width-bottom: 0.1em;
+--line-width-left: 0.1em;
+
+--trim-top-left: 0%;
+--trim-top-right: 0%;
+--trim-right-top: 0%;
+--trim-right-bottom: 0%;
+--trim-bottom-left: 0%;
+--trim-bottom-right: 0%;
+--trim-left-top: 0%;
+--trim-left-bottom: 0%;
+}
+
+.tinytable :is(td, th)[class*="tinytable_css_"]::before {
+content: "";
+position: absolute;
+top: var(--trim-top-left, var(--trim-top-right, 0));
+left: var(--trim-left-top, 0);
+right: var(--trim-right-top, 0);
+bottom: 0;
+pointer-events: none;
+z-index: 1;
+border-top: calc(var(--border-top) * var(--line-width-top)) solid var(--line-color-top);
+border-right: calc(var(--border-right) * var(--line-width-right)) solid var(--line-color-right);
+border-left: calc(var(--border-left) * var(--line-width-left)) solid var(--line-color-left);
+}
+
+.tinytable :is(td, th)[class*="tinytable_css_"]::after {
+content: "";
+position: absolute;
+left: var(--trim-bottom-left, 0);
+right: var(--trim-bottom-right, 0);
+bottom: var(--trim-left-bottom, var(--trim-right-bottom, 0));
+height: calc(var(--border-bottom) * var(--line-width-bottom));
+background: var(--line-color-bottom);
+pointer-events: none;
+z-index: 2;
+}
+
+.tinytable-container {
+padding: var(--tt-container-padding);
+overflow-x: auto;
+overflow-y: auto;
+width: auto;
+height: auto;
+}
+
+.tinytable caption {
+padding: var(--tt-caption-padding);
+caption-side: var(--tt-caption-side);
+font-size: var(--tt-font-size-caption);
+text-align: var(--tt-caption-align);
+}
+
+.tinytable tfoot tr:first-child td {
+padding-top: var(--tt-footnote-first-padding-top);
+}
+.tinytable tfoot td {
+padding: var(--tt-footnote-padding);
+font-size: var(--tt-font-size-footnote);
+line-height: var(--tt-line-height-footnote);
+background-color: var(--tt-footnote-bg);
+}
+
+.tinytable tfoot tr + tr td {
+padding-top: var(--tt-footnote-gap);
+}
+
+.tinytable tfoot sup {
+font-size: var(--tt-font-size-sup);
+line-height: 0;
+vertical-align: text-top;
+}
+
+.tinytable tfoot tr:nth-child(n+2) td {
+line-height: var(--tt-line-height-footnote-tight);
+}
+</style>
+    <style>
+
+#tinytable_s8cf463efb37gydtvp9e td.tinytable_css_g8af2dgs5hvc9ky67vl2, #tinytable_s8cf463efb37gydtvp9e th.tinytable_css_g8af2dgs5hvc9ky67vl2 { position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+#tinytable_s8cf463efb37gydtvp9e td.tinytable_css_n0db6c7im7iu4udjwj5f, #tinytable_s8cf463efb37gydtvp9e th.tinytable_css_n0db6c7im7iu4udjwj5f { position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+#tinytable_s8cf463efb37gydtvp9e td.tinytable_css_tixdcyxbevnatthub6v8, #tinytable_s8cf463efb37gydtvp9e th.tinytable_css_tixdcyxbevnatthub6v8 { text-align: center }
+#tinytable_s8cf463efb37gydtvp9e td.tinytable_css_885w8jljad6vgq067tfb, #tinytable_s8cf463efb37gydtvp9e th.tinytable_css_885w8jljad6vgq067tfb { position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+#tinytable_s8cf463efb37gydtvp9e td.tinytable_css_tdiiab0pkh4keu9hww07, #tinytable_s8cf463efb37gydtvp9e th.tinytable_css_tdiiab0pkh4keu9hww07 { position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+#tinytable_s8cf463efb37gydtvp9e td.tinytable_css_e0629m9clcgsq3nn37xi, #tinytable_s8cf463efb37gydtvp9e th.tinytable_css_e0629m9clcgsq3nn37xi { position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+#tinytable_s8cf463efb37gydtvp9e td.tinytable_css_ioy9hs42p5ek7hpmvma6, #tinytable_s8cf463efb37gydtvp9e th.tinytable_css_ioy9hs42p5ek7hpmvma6 { text-align: left }
+#tinytable_s8cf463efb37gydtvp9e td.tinytable_css_segi08oo3heywd6q2l3z, #tinytable_s8cf463efb37gydtvp9e th.tinytable_css_segi08oo3heywd6q2l3z { position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+</style>
+    <div class="container">
+      <table class="tinytable" id="tinytable_s8cf463efb37gydtvp9e" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+        
+        <thead>
+              <tr>
+                <th scope="col" data-row="0" data-col="1"> </th>
+                <th scope="col" data-row="0" data-col="2">(1)</th>
+              </tr>
+        </thead>
+        
+        <tbody>
+                <tr>
+                  <td data-row="1" data-col="1">W_DID</td>
+                  <td data-row="1" data-col="2">2.000</td>
+                </tr>
+                <tr>
+                  <td data-row="2" data-col="1"></td>
+                  <td data-row="2" data-col="2">(0.468)</td>
+                </tr>
+                <tr>
+                  <td data-row="3" data-col="1">W_TC</td>
+                  <td data-row="3" data-col="2">1.973</td>
+                </tr>
+                <tr>
+                  <td data-row="4" data-col="1"></td>
+                  <td data-row="4" data-col="2">(0.233)</td>
+                </tr>
+                <tr>
+                  <td data-row="5" data-col="1">W_CIC</td>
+                  <td data-row="5" data-col="2">2.222</td>
+                </tr>
+                <tr>
+                  <td data-row="6" data-col="1"></td>
+                  <td data-row="6" data-col="2">(0.203)</td>
+                </tr>
+                <tr>
+                  <td data-row="7" data-col="1">Num.Obs.</td>
+                  <td data-row="7" data-col="2">480</td>
+                </tr>
+                <tr>
+                  <td data-row="8" data-col="1">backend</td>
+                  <td data-row="8" data-col="2">native</td>
+                </tr>
+                <tr>
+                  <td data-row="9" data-col="1">N.11</td>
+                  <td data-row="9" data-col="2">120</td>
+                </tr>
+                <tr>
+                  <td data-row="10" data-col="1">N.10</td>
+                  <td data-row="10" data-col="2">120</td>
+                </tr>
+                <tr>
+                  <td data-row="11" data-col="1">N.01</td>
+                  <td data-row="11" data-col="2">120</td>
+                </tr>
+                <tr>
+                  <td data-row="12" data-col="1">N.00</td>
+                  <td data-row="12" data-col="2">120</td>
+                </tr>
+                <tr>
+                  <td data-row="13" data-col="1">N.reps</td>
+                  <td data-row="13" data-col="2">50</td>
+                </tr>
+                <tr>
+                  <td data-row="14" data-col="1">N.misreps</td>
+                  <td data-row="14" data-col="2">0</td>
+                </tr>
+                <tr>
+                  <td data-row="15" data-col="1">Share.failures</td>
+                  <td data-row="15" data-col="2">0</td>
+                </tr>
+        </tbody>
+      </table>
+    </div>
+<!-- hack to avoid NA insertion in last line -->
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>* Tidy-like access <span class="kw">in</span> Stata comes from stored matrices <span class="kw">in</span> <span class="fu">e</span>()</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(b_LATE)</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(se_LATE)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(ci_LATE)</span></code></pre></div>
+</div>
+<div id="core-stata-parity-check" class="section level2">
+<h2>Core Stata Parity Check</h2>
+<p>This chunk reproduces the exact fixture used by the parity tests and
+checks that R and Stata point estimates agree to tolerance:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>n_cell <span class="ot">&lt;-</span> <span class="dv">120</span><span class="dt">L</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>make_parity_cell <span class="ot">&lt;-</span> <span class="cf">function</span>(g, t, ones) {</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>    <span class="at">g =</span> <span class="fu">rep.int</span>(g, n_cell),</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>    <span class="at">t =</span> <span class="fu">rep.int</span>(t, n_cell),</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>    <span class="at">d =</span> <span class="fu">c</span>(<span class="fu">rep.int</span>(<span class="dv">1</span><span class="dt">L</span>, ones), <span class="fu">rep.int</span>(<span class="dv">0</span><span class="dt">L</span>, n_cell <span class="sc">-</span> ones))</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>  )</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>}</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>  <span class="fu">make_parity_cell</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">0</span><span class="dt">L</span>, <span class="dv">24</span><span class="dt">L</span>),</span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>  <span class="fu">make_parity_cell</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>, <span class="dv">48</span><span class="dt">L</span>),</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>  <span class="fu">make_parity_cell</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">0</span><span class="dt">L</span>, <span class="dv">36</span><span class="dt">L</span>),</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>  <span class="fu">make_parity_cell</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>, <span class="dv">96</span><span class="dt">L</span>)</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>)</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>out<span class="sc">$</span>id <span class="ot">&lt;-</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(out))</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>out<span class="sc">$</span>y <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> out<span class="sc">$</span>g <span class="sc">+</span> <span class="fl">0.4</span> <span class="sc">*</span> out<span class="sc">$</span>t <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> out<span class="sc">$</span>d <span class="sc">+</span> <span class="fu">sin</span>(out<span class="sc">$</span>id <span class="sc">/</span> <span class="dv">7</span>)</span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a>parity_fixture <span class="ot">&lt;-</span> out[, <span class="fu">c</span>(<span class="st">&quot;y&quot;</span>, <span class="st">&quot;g&quot;</span>, <span class="st">&quot;t&quot;</span>, <span class="st">&quot;d&quot;</span>)]</span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a></span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a>fit_parity <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(</span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a>  <span class="at">data =</span> parity_fixture,</span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>  <span class="at">formula =</span> y <span class="sc">~</span> d,</span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a>  <span class="at">group =</span> <span class="st">&quot;g&quot;</span>,</span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a>  <span class="at">time =</span> <span class="st">&quot;t&quot;</span>,</span>
+<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a>  <span class="at">did =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>  <span class="at">tc =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a>  <span class="at">cic =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a>  <span class="at">breps =</span> <span class="dv">5</span>,</span>
+<span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a>  <span class="at">seed =</span> <span class="dv">1</span></span>
+<span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a>)</span>
+<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a></span>
+<span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a>stata_core <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a>  <span class="at">W_DID =</span> <span class="fl">2.17430877504668</span>,</span>
+<span id="cb6-35"><a href="#cb6-35" tabindex="-1"></a>  <span class="at">W_TC =</span> <span class="fl">2.18553887285118</span>,</span>
+<span id="cb6-36"><a href="#cb6-36" tabindex="-1"></a>  <span class="at">W_CIC =</span> <span class="fl">2.31982319056988</span></span>
+<span id="cb6-37"><a href="#cb6-37" tabindex="-1"></a>)</span>
+<span id="cb6-38"><a href="#cb6-38" tabindex="-1"></a></span>
+<span id="cb6-39"><a href="#cb6-39" tabindex="-1"></a>r_core <span class="ot">&lt;-</span> <span class="fu">setNames</span>(fit_parity<span class="sc">$</span>late<span class="sc">$</span>estimate, fit_parity<span class="sc">$</span>late<span class="sc">$</span>estimator)[<span class="fu">c</span>(<span class="st">&quot;W_DID&quot;</span>, <span class="st">&quot;W_TC&quot;</span>, <span class="st">&quot;W_CIC&quot;</span>)]</span>
+<span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a></span>
+<span id="cb6-41"><a href="#cb6-41" tabindex="-1"></a>core_cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb6-42"><a href="#cb6-42" tabindex="-1"></a>  <span class="at">estimator =</span> <span class="fu">names</span>(stata_core),</span>
+<span id="cb6-43"><a href="#cb6-43" tabindex="-1"></a>  <span class="at">R =</span> <span class="fu">unname</span>(r_core),</span>
+<span id="cb6-44"><a href="#cb6-44" tabindex="-1"></a>  <span class="at">Stata =</span> <span class="fu">unname</span>(stata_core),</span>
+<span id="cb6-45"><a href="#cb6-45" tabindex="-1"></a>  <span class="at">abs_diff =</span> <span class="fu">abs</span>(<span class="fu">unname</span>(r_core) <span class="sc">-</span> <span class="fu">unname</span>(stata_core))</span>
+<span id="cb6-46"><a href="#cb6-46" tabindex="-1"></a>)</span>
+<span id="cb6-47"><a href="#cb6-47" tabindex="-1"></a></span>
+<span id="cb6-48"><a href="#cb6-48" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(core_cmp, <span class="at">digits =</span> <span class="dv">8</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">estimator</th>
+<th align="right">R</th>
+<th align="right">Stata</th>
+<th align="right">abs_diff</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">W_DID</td>
+<td align="right">2.174309</td>
+<td align="right">2.174309</td>
+<td align="right">7e-08</td>
+</tr>
+<tr class="even">
+<td align="left">W_TC</td>
+<td align="right">2.185539</td>
+<td align="right">2.185539</td>
+<td align="right">4e-08</td>
+</tr>
+<tr class="odd">
+<td align="left">W_CIC</td>
+<td align="right">2.319823</td>
+<td align="right">2.319823</td>
+<td align="right">3e-08</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co"># Save exact parity fixture for Stata users</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">requireNamespace</span>(<span class="st">&quot;haven&quot;</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)) {</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  haven<span class="sc">::</span><span class="fu">write_dta</span>(parity_fixture, <span class="st">&quot;stata-parity-core-fixture.dta&quot;</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>}</span></code></pre></div>
+<p>Point estimates are strict parity targets here. Standard errors and
+intervals depend on bootstrap simulation, so tiny platform-level
+differences are normal.</p>
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>* Load the same dataset exported <span class="kw">in</span> the parity check chunk</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="kw">use</span> <span class="st">&quot;stata-parity-core-fixture.dta&quot;</span>, <span class="kw">clear</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>* Generate the <span class="fu">group</span> <span class="kw">variable</span> (already <span class="kw">in</span> dataset <span class="kw">as</span> &#39;g&#39;)</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>* The Stata command expects G to identify treatment groups</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>* Run fuzzydid</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>fuzzydid <span class="fu">y</span> g t <span class="kw">d</span>, did tc cic breps(50)</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>* Results are stored <span class="kw">in</span> <span class="fu">e</span>()</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(b_LATE)</span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(se_LATE)</span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(ci_LATE)</span></code></pre></div>
+</div>
+<div id="key-parity-points" class="section level2">
+<h2>Key Parity Points</h2>
+<p>The next sections cover behavior that should match Stata and often
+causes confusion in practice.</p>
+<div id="user-controlled-bootstrap-seed" class="section level3">
+<h3>1. User-Controlled Bootstrap Seed</h3>
+<p>Bootstrap inference is reproducible when you pass the same
+<code>seed</code> value. If you change <code>seed</code>, the resamples
+change too:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="co"># These produce identical SE/CI because the same bootstrap seed is supplied</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>fit1 <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(df, y <span class="sc">~</span> d, <span class="at">group =</span> <span class="st">&quot;g&quot;</span>, <span class="at">time =</span> <span class="st">&quot;t&quot;</span>, <span class="at">did =</span> <span class="cn">TRUE</span>, <span class="at">breps =</span> <span class="dv">50</span>, <span class="at">seed =</span> <span class="dv">1</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>fit2 <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(df, y <span class="sc">~</span> d, <span class="at">group =</span> <span class="st">&quot;g&quot;</span>, <span class="at">time =</span> <span class="st">&quot;t&quot;</span>, <span class="at">did =</span> <span class="cn">TRUE</span>, <span class="at">breps =</span> <span class="dv">50</span>, <span class="at">seed =</span> <span class="dv">1</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="fu">all.equal</span>(fit1<span class="sc">$</span>late<span class="sc">$</span>std.error, fit2<span class="sc">$</span>late<span class="sc">$</span>std.error)</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>stata_seed_se <span class="ot">&lt;-</span> <span class="fl">0.66310988000000</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>seed_cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>  <span class="at">estimator =</span> <span class="st">&quot;W_DID&quot;</span>,</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>  <span class="at">R_seed_1_run_1 =</span> fit1<span class="sc">$</span>late<span class="sc">$</span>std.error[fit1<span class="sc">$</span>late<span class="sc">$</span>estimator <span class="sc">==</span> <span class="st">&quot;W_DID&quot;</span>],</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>  <span class="at">R_seed_1_run_2 =</span> fit2<span class="sc">$</span>late<span class="sc">$</span>std.error[fit2<span class="sc">$</span>late<span class="sc">$</span>estimator <span class="sc">==</span> <span class="st">&quot;W_DID&quot;</span>],</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>  <span class="at">Stata =</span> stata_seed_se,</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>)</span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>seed_cmp<span class="sc">$</span>abs_diff_run_1_vs_Stata <span class="ot">&lt;-</span> <span class="fu">abs</span>(seed_cmp<span class="sc">$</span>R_seed_1_run_1 <span class="sc">-</span> seed_cmp<span class="sc">$</span>Stata)</span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>seed_cmp<span class="sc">$</span>abs_diff_run_2_vs_Stata <span class="ot">&lt;-</span> <span class="fu">abs</span>(seed_cmp<span class="sc">$</span>R_seed_1_run_2 <span class="sc">-</span> seed_cmp<span class="sc">$</span>Stata)</span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(seed_cmp, <span class="at">digits =</span> <span class="dv">8</span>)</span></code></pre></div>
+<table>
+<colgroup>
+<col width="10%" />
+<col width="15%" />
+<col width="15%" />
+<col width="10%" />
+<col width="24%" />
+<col width="24%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">estimator</th>
+<th align="right">R_seed_1_run_1</th>
+<th align="right">R_seed_1_run_2</th>
+<th align="right">Stata</th>
+<th align="right">abs_diff_run_1_vs_Stata</th>
+<th align="right">abs_diff_run_2_vs_Stata</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">W_DID</td>
+<td align="right">0.7859547</td>
+<td align="right">0.7859547</td>
+<td align="right">0.6631099</td>
+<td align="right">0.1228449</td>
+<td align="right">0.1228449</td>
+</tr>
+</tbody>
+</table>
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="kw">use</span> <span class="st">&quot;stata-parity-sim-fixture.dta&quot;</span>, <span class="kw">clear</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="kw">set</span> <span class="dv">seed</span> 1</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>fuzzydid <span class="fu">y</span> g t <span class="kw">d</span>, did breps(50)</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="fu">matrix</span> se1 = <span class="fu">e</span>(se_LATE)</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="kw">set</span> <span class="dv">seed</span> 1</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>fuzzydid <span class="fu">y</span> g t <span class="kw">d</span>, did breps(50)</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="fu">matrix</span> se2 = <span class="fu">e</span>(se_LATE)</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> se1</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> se2</span></code></pre></div>
+</div>
+<div id="design-restrictions" class="section level3">
+<h3>2. Design Restrictions</h3>
+<p><code>Rfuzzydid</code> enforces the same design restrictions as
+Stata:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>df_restrict <span class="ot">&lt;-</span> <span class="fu">transform</span>(df, <span class="at">x =</span> <span class="fu">rnorm</span>(<span class="fu">nrow</span>(df)))</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="co"># CIC requires no covariates</span></span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="fu">try</span>({</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  <span class="fu">fuzzydid</span>(df_restrict, y <span class="sc">~</span> d <span class="sc">+</span> x, <span class="at">group =</span> <span class="st">&quot;g&quot;</span>, <span class="at">time =</span> <span class="st">&quot;t&quot;</span>, <span class="at">cic =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>})</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt; Error : continuous and qualitative cannot be used in combination with cic or lqte.</span></span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co"># LQTE requires binary G, T, and D, plus no covariates</span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="fu">try</span>({</span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a>  <span class="fu">fuzzydid</span>(df_restrict, y <span class="sc">~</span> d <span class="sc">+</span> x, <span class="at">group =</span> <span class="st">&quot;g&quot;</span>, <span class="at">time =</span> <span class="st">&quot;t&quot;</span>, <span class="at">lqte =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a>})</span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a><span class="co">#&gt; Error : continuous and qualitative cannot be used in combination with cic or lqte.</span></span></code></pre></div>
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="kw">use</span> <span class="st">&quot;stata-parity-sim-fixture.dta&quot;</span>, <span class="kw">clear</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="kw">gen</span> x = rnormal()</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>* CIC with covariates should <span class="kw">error</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="kw">capture</span> <span class="kw">noisily</span> fuzzydid <span class="fu">y</span> g t <span class="kw">d</span> x, cic</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>* LQTE with covariates should <span class="kw">error</span></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="kw">capture</span> <span class="kw">noisily</span> fuzzydid <span class="fu">y</span> g t <span class="kw">d</span> x, lqte</span></code></pre></div>
+</div>
+<div id="partial-identification-bounds" class="section level3">
+<h3>3. Partial Identification Bounds</h3>
+<p>When Wald-TC point identification is unavailable, both
+implementations can report partial-identification bounds:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>fit_partial <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>  <span class="at">formula =</span> y <span class="sc">~</span> d,</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>  <span class="at">group =</span> <span class="st">&quot;g&quot;</span>,</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>  <span class="at">time =</span> <span class="st">&quot;t&quot;</span>,</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>  <span class="at">tc =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>  <span class="at">partial =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>  <span class="at">breps =</span> <span class="dv">50</span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a>)</span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(fit_partial<span class="sc">$</span>late)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">estimator</th>
+<th align="right">estimate</th>
+<th align="right">std.error</th>
+<th align="right">conf.low</th>
+<th align="right">conf.high</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">TC_inf</td>
+<td align="right">0.012206</td>
+<td align="right">0.4554927</td>
+<td align="right">-0.8004909</td>
+<td align="right">0.9406186</td>
+</tr>
+<tr class="even">
+<td align="left">TC_sup</td>
+<td align="right">3.081771</td>
+<td align="right">0.3345019</td>
+<td align="right">2.4384801</td>
+<td align="right">3.6728553</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>r_partial <span class="ot">&lt;-</span> <span class="fu">setNames</span>(fit_partial<span class="sc">$</span>late<span class="sc">$</span>estimate, fit_partial<span class="sc">$</span>late<span class="sc">$</span>estimator)[<span class="fu">names</span>(stata_partial)]</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>partial_cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>  <span class="at">estimator =</span> <span class="fu">names</span>(stata_partial),</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>  <span class="at">R =</span> <span class="fu">unname</span>(r_partial),</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>  <span class="at">Stata =</span> <span class="fu">unname</span>(stata_partial),</span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>  <span class="at">abs_diff =</span> <span class="fu">abs</span>(<span class="fu">unname</span>(r_partial) <span class="sc">-</span> <span class="fu">unname</span>(stata_partial))</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>)</span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(partial_cmp, <span class="at">digits =</span> <span class="dv">8</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">estimator</th>
+<th align="right">R</th>
+<th align="right">Stata</th>
+<th align="right">abs_diff</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">TC_inf</td>
+<td align="right">0.01220596</td>
+<td align="right">0.01220596</td>
+<td align="right">0e+00</td>
+</tr>
+<tr class="even">
+<td align="left">TC_sup</td>
+<td align="right">3.08177133</td>
+<td align="right">3.08177130</td>
+<td align="right">3e-08</td>
+</tr>
+</tbody>
+</table>
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="kw">use</span> <span class="st">&quot;stata-parity-sim-fixture.dta&quot;</span>, <span class="kw">clear</span></span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>fuzzydid <span class="fu">y</span> g t <span class="kw">d</span>, tc partial breps(50)</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(b_LATE)</span></code></pre></div>
+</div>
+<div id="equality-tests" class="section level3">
+<h3>4. Equality Tests</h3>
+<p>When multiple estimators are requested, you can also test pairwise
+equality:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>fit_eq <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>  <span class="at">data =</span> parity_fixture,</span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>  <span class="at">formula =</span> y <span class="sc">~</span> d,</span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a>  <span class="at">group =</span> <span class="st">&quot;g&quot;</span>,</span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>  <span class="at">time =</span> <span class="st">&quot;t&quot;</span>,</span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a>  <span class="at">did =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a>  <span class="at">tc =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a>  <span class="at">cic =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a>  <span class="at">eqtest =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a>  <span class="at">breps =</span> <span class="dv">5</span>,</span>
+<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a>  <span class="at">seed =</span> <span class="dv">1</span></span>
+<span id="cb16-12"><a href="#cb16-12" tabindex="-1"></a>)</span>
+<span id="cb16-13"><a href="#cb16-13" tabindex="-1"></a></span>
+<span id="cb16-14"><a href="#cb16-14" tabindex="-1"></a>eq_cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb16-15"><a href="#cb16-15" tabindex="-1"></a>  <span class="at">contrast =</span> stata_eqtest<span class="sc">$</span>contrast,</span>
+<span id="cb16-16"><a href="#cb16-16" tabindex="-1"></a>  <span class="at">R =</span> fit_eq<span class="sc">$</span>eqtest<span class="sc">$</span>estimate,</span>
+<span id="cb16-17"><a href="#cb16-17" tabindex="-1"></a>  <span class="at">Stata =</span> stata_eqtest<span class="sc">$</span>estimate,</span>
+<span id="cb16-18"><a href="#cb16-18" tabindex="-1"></a>  <span class="at">abs_diff =</span> <span class="fu">abs</span>(fit_eq<span class="sc">$</span>eqtest<span class="sc">$</span>estimate <span class="sc">-</span> stata_eqtest<span class="sc">$</span>estimate)</span>
+<span id="cb16-19"><a href="#cb16-19" tabindex="-1"></a>)</span>
+<span id="cb16-20"><a href="#cb16-20" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(eq_cmp, <span class="at">digits =</span> <span class="dv">8</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">contrast</th>
+<th align="right">R</th>
+<th align="right">Stata</th>
+<th align="right">abs_diff</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">W_DID_W_TC</td>
+<td align="right">-0.01123007</td>
+<td align="right">-0.01123007</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">W_DID_W_CIC</td>
+<td align="right">-0.14551432</td>
+<td align="right">-0.14551432</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">W_TC_W_CIC</td>
+<td align="right">-0.13428425</td>
+<td align="right">-0.13428425</td>
+<td align="right">0</td>
+</tr>
+</tbody>
+</table>
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="kw">use</span> <span class="st">&quot;stata-parity-core-fixture.dta&quot;</span>, <span class="kw">clear</span></span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>fuzzydid <span class="fu">y</span> g t <span class="kw">d</span>, did tc cic eqtest breps(5)</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(b_LATE_eqtest)</span></code></pre></div>
+</div>
+</div>
+</div>
+<div id="covariate-adjustment" class="section level1">
+<h1>Covariate Adjustment</h1>
+<div id="parametric-adjustment-with-modelx" class="section level2">
+<h2>Parametric Adjustment with modelx</h2>
+<p>With covariates, <code>modelx</code> controls how conditional
+expectations are modeled (for example OLS, logit, or probit):</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="co"># Add covariates</span></span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>df<span class="sc">$</span>x1 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="fu">nrow</span>(df))</span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>df<span class="sc">$</span>x2 <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">ifelse</span>(<span class="fu">runif</span>(<span class="fu">nrow</span>(df)) <span class="sc">&gt;</span> <span class="fl">0.5</span>, <span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a></span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a>fit_modelx <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(</span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a>  <span class="at">formula =</span> y <span class="sc">~</span> d <span class="sc">+</span> x1 <span class="sc">+</span> x2,</span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a>  <span class="at">group =</span> <span class="st">&quot;g&quot;</span>,</span>
+<span id="cb18-10"><a href="#cb18-10" tabindex="-1"></a>  <span class="at">time =</span> <span class="st">&quot;t&quot;</span>,</span>
+<span id="cb18-11"><a href="#cb18-11" tabindex="-1"></a>  <span class="at">did =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb18-12"><a href="#cb18-12" tabindex="-1"></a>  <span class="at">tc =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb18-13"><a href="#cb18-13" tabindex="-1"></a>  <span class="at">modelx =</span> <span class="fu">c</span>(<span class="st">&quot;ols&quot;</span>, <span class="st">&quot;ols&quot;</span>),</span>
+<span id="cb18-14"><a href="#cb18-14" tabindex="-1"></a>  <span class="at">nose =</span> <span class="cn">TRUE</span></span>
+<span id="cb18-15"><a href="#cb18-15" tabindex="-1"></a>)</span>
+<span id="cb18-16"><a href="#cb18-16" tabindex="-1"></a></span>
+<span id="cb18-17"><a href="#cb18-17" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(fit_modelx<span class="sc">$</span>late)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">estimator</th>
+<th align="right">estimate</th>
+<th align="right">std.error</th>
+<th align="right">conf.low</th>
+<th align="right">conf.high</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">W_DID</td>
+<td align="right">2.032228</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+</tr>
+<tr class="even">
+<td align="left">W_TC</td>
+<td align="right">1.930624</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a></span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>stata_modelx <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>  <span class="at">W_DID =</span> <span class="fl">2.03222780000000</span>,</span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>  <span class="at">W_TC =</span> <span class="fl">1.93062450000000</span></span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a>)</span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>r_modelx <span class="ot">&lt;-</span> <span class="fu">setNames</span>(fit_modelx<span class="sc">$</span>late<span class="sc">$</span>estimate, fit_modelx<span class="sc">$</span>late<span class="sc">$</span>estimator)[<span class="fu">names</span>(stata_modelx)]</span>
+<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a>modelx_cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb19-8"><a href="#cb19-8" tabindex="-1"></a>  <span class="at">estimator =</span> <span class="fu">names</span>(stata_modelx),</span>
+<span id="cb19-9"><a href="#cb19-9" tabindex="-1"></a>  <span class="at">R =</span> <span class="fu">unname</span>(r_modelx),</span>
+<span id="cb19-10"><a href="#cb19-10" tabindex="-1"></a>  <span class="at">Stata =</span> <span class="fu">unname</span>(stata_modelx),</span>
+<span id="cb19-11"><a href="#cb19-11" tabindex="-1"></a>  <span class="at">abs_diff =</span> <span class="fu">abs</span>(<span class="fu">unname</span>(r_modelx) <span class="sc">-</span> <span class="fu">unname</span>(stata_modelx))</span>
+<span id="cb19-12"><a href="#cb19-12" tabindex="-1"></a>)</span>
+<span id="cb19-13"><a href="#cb19-13" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(modelx_cmp, <span class="at">digits =</span> <span class="dv">8</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">estimator</th>
+<th align="right">R</th>
+<th align="right">Stata</th>
+<th align="right">abs_diff</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">W_DID</td>
+<td align="right">2.032228</td>
+<td align="right">2.032228</td>
+<td align="right">1e-08</td>
+</tr>
+<tr class="even">
+<td align="left">W_TC</td>
+<td align="right">1.930625</td>
+<td align="right">1.930624</td>
+<td align="right">1e-08</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a></span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">requireNamespace</span>(<span class="st">&quot;haven&quot;</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)) {</span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>  haven<span class="sc">::</span><span class="fu">write_dta</span>(df[, <span class="fu">c</span>(<span class="st">&quot;y&quot;</span>, <span class="st">&quot;g&quot;</span>, <span class="st">&quot;t&quot;</span>, <span class="st">&quot;d&quot;</span>, <span class="st">&quot;x1&quot;</span>, <span class="st">&quot;x2&quot;</span>)], <span class="st">&quot;stata-parity-covariates-fixture.dta&quot;</span>)</span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a>}</span></code></pre></div>
+<p>For binary treatment, <code>modelx</code> takes two entries:</p>
+<ol style="list-style-type: decimal">
+<li>Method for E(Y_{gt}|X) and E(Y_{dgt}|X)</li>
+<li>Method for E(D_{gt}|X)</li>
+</ol>
+<p>For multi-valued treatment, a third entry specifies the model for
+<code>P(D_{gt}=d | X)</code>.</p>
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="kw">use</span> <span class="st">&quot;stata-parity-covariates-fixture.dta&quot;</span>, <span class="kw">clear</span></span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>fuzzydid <span class="fu">y</span> g t <span class="kw">d</span>, did tc continuous(x1) qualitative(<span class="kw">x2</span>) modelx(ols ols)</span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(b_LATE)</span></code></pre></div>
+</div>
+<div id="nonparametric-adjustment-with-sieves" class="section level2">
+<h2>Nonparametric Adjustment with Sieves</h2>
+<p>Continuous controls can also be handled nonparametrically:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a>fit_sieves <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(</span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>  <span class="at">data =</span> df,</span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a>  <span class="at">formula =</span> y <span class="sc">~</span> d <span class="sc">+</span> x1,</span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a>  <span class="at">group =</span> <span class="st">&quot;g&quot;</span>,</span>
+<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a>  <span class="at">time =</span> <span class="st">&quot;t&quot;</span>,</span>
+<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a>  <span class="at">did =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a>  <span class="at">tc =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb22-8"><a href="#cb22-8" tabindex="-1"></a>  <span class="at">sieves =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb22-9"><a href="#cb22-9" tabindex="-1"></a>  <span class="at">nose =</span> <span class="cn">TRUE</span></span>
+<span id="cb22-10"><a href="#cb22-10" tabindex="-1"></a>)</span>
+<span id="cb22-11"><a href="#cb22-11" tabindex="-1"></a></span>
+<span id="cb22-12"><a href="#cb22-12" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(fit_sieves<span class="sc">$</span>late)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">estimator</th>
+<th align="right">estimate</th>
+<th align="right">std.error</th>
+<th align="right">conf.low</th>
+<th align="right">conf.high</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">W_DID</td>
+<td align="right">2.013885</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+</tr>
+<tr class="even">
+<td align="left">W_TC</td>
+<td align="right">1.894181</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a></span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>stata_sieves <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>  <span class="at">W_DID =</span> <span class="fl">2.00081280000000</span>,</span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a>  <span class="at">W_TC =</span> <span class="fl">1.93678270000000</span></span>
+<span id="cb23-5"><a href="#cb23-5" tabindex="-1"></a>)</span>
+<span id="cb23-6"><a href="#cb23-6" tabindex="-1"></a>r_sieves <span class="ot">&lt;-</span> <span class="fu">setNames</span>(fit_sieves<span class="sc">$</span>late<span class="sc">$</span>estimate, fit_sieves<span class="sc">$</span>late<span class="sc">$</span>estimator)[<span class="fu">names</span>(stata_sieves)]</span>
+<span id="cb23-7"><a href="#cb23-7" tabindex="-1"></a>sieves_cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb23-8"><a href="#cb23-8" tabindex="-1"></a>  <span class="at">estimator =</span> <span class="fu">names</span>(stata_sieves),</span>
+<span id="cb23-9"><a href="#cb23-9" tabindex="-1"></a>  <span class="at">R =</span> <span class="fu">unname</span>(r_sieves),</span>
+<span id="cb23-10"><a href="#cb23-10" tabindex="-1"></a>  <span class="at">Stata =</span> <span class="fu">unname</span>(stata_sieves),</span>
+<span id="cb23-11"><a href="#cb23-11" tabindex="-1"></a>  <span class="at">abs_diff =</span> <span class="fu">abs</span>(<span class="fu">unname</span>(r_sieves) <span class="sc">-</span> <span class="fu">unname</span>(stata_sieves))</span>
+<span id="cb23-12"><a href="#cb23-12" tabindex="-1"></a>)</span>
+<span id="cb23-13"><a href="#cb23-13" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(sieves_cmp, <span class="at">digits =</span> <span class="dv">8</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">estimator</th>
+<th align="right">R</th>
+<th align="right">Stata</th>
+<th align="right">abs_diff</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">W_DID</td>
+<td align="right">2.013885</td>
+<td align="right">2.000813</td>
+<td align="right">0.01307262</td>
+</tr>
+<tr class="even">
+<td align="left">W_TC</td>
+<td align="right">1.894181</td>
+<td align="right">1.936783</td>
+<td align="right">0.04260123</td>
+</tr>
+</tbody>
+</table>
+<p>When <code>sieves = TRUE</code>, <code>sieveorder = NULL</code>
+triggers deterministic 5-fold CV (the Stata-parity default). You can set
+<code>sieveorder</code> manually if you want a fixed basis order.</p>
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a><span class="kw">use</span> <span class="st">&quot;stata-parity-covariates-fixture.dta&quot;</span>, <span class="kw">clear</span></span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>fuzzydid <span class="fu">y</span> g t <span class="kw">d</span>, did tc continuous(x1) sieves</span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(b_LATE)</span></code></pre></div>
+</div>
+</div>
+<div id="lqte-estimation" class="section level1">
+<h1>LQTE Estimation</h1>
+<p>LQTE estimates are available from the 5th through 95th
+percentiles:</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>fit_lqte <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(</span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>  <span class="at">data =</span> parity_fixture,</span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>  <span class="at">formula =</span> y <span class="sc">~</span> d,</span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>  <span class="at">group =</span> <span class="st">&quot;g&quot;</span>,</span>
+<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>  <span class="at">time =</span> <span class="st">&quot;t&quot;</span>,</span>
+<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a>  <span class="at">lqte =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb25-7"><a href="#cb25-7" tabindex="-1"></a>  <span class="at">nose =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb25-8"><a href="#cb25-8" tabindex="-1"></a>  <span class="at">seed =</span> <span class="dv">1</span></span>
+<span id="cb25-9"><a href="#cb25-9" tabindex="-1"></a>)</span>
+<span id="cb25-10"><a href="#cb25-10" tabindex="-1"></a></span>
+<span id="cb25-11"><a href="#cb25-11" tabindex="-1"></a>lqte_cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb25-12"><a href="#cb25-12" tabindex="-1"></a>  <span class="at">quantile =</span> stata_lqte<span class="sc">$</span>quantile,</span>
+<span id="cb25-13"><a href="#cb25-13" tabindex="-1"></a>  <span class="at">R =</span> fit_lqte<span class="sc">$</span>lqte<span class="sc">$</span>estimate,</span>
+<span id="cb25-14"><a href="#cb25-14" tabindex="-1"></a>  <span class="at">Stata =</span> stata_lqte<span class="sc">$</span>estimate,</span>
+<span id="cb25-15"><a href="#cb25-15" tabindex="-1"></a>  <span class="at">abs_diff =</span> <span class="fu">abs</span>(fit_lqte<span class="sc">$</span>lqte<span class="sc">$</span>estimate <span class="sc">-</span> stata_lqte<span class="sc">$</span>estimate)</span>
+<span id="cb25-16"><a href="#cb25-16" tabindex="-1"></a>)</span>
+<span id="cb25-17"><a href="#cb25-17" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">head</span>(lqte_cmp, <span class="dv">10</span>), <span class="at">digits =</span> <span class="dv">8</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="right">quantile</th>
+<th align="right">R</th>
+<th align="right">Stata</th>
+<th align="right">abs_diff</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">0.05</td>
+<td align="right">1.670645</td>
+<td align="right">1.672740</td>
+<td align="right">0.00209542</td>
+</tr>
+<tr class="even">
+<td align="right">0.10</td>
+<td align="right">1.745951</td>
+<td align="right">1.794227</td>
+<td align="right">0.04827636</td>
+</tr>
+<tr class="odd">
+<td align="right">0.15</td>
+<td align="right">1.816027</td>
+<td align="right">1.816027</td>
+<td align="right">0.00000008</td>
+</tr>
+<tr class="even">
+<td align="right">0.20</td>
+<td align="right">1.946114</td>
+<td align="right">1.946114</td>
+<td align="right">0.00000003</td>
+</tr>
+<tr class="odd">
+<td align="right">0.25</td>
+<td align="right">1.955441</td>
+<td align="right">1.955441</td>
+<td align="right">0.00000004</td>
+</tr>
+<tr class="even">
+<td align="right">0.30</td>
+<td align="right">1.947278</td>
+<td align="right">1.947278</td>
+<td align="right">0.00000007</td>
+</tr>
+<tr class="odd">
+<td align="right">0.35</td>
+<td align="right">1.974047</td>
+<td align="right">1.974047</td>
+<td align="right">0.00000005</td>
+</tr>
+<tr class="even">
+<td align="right">0.40</td>
+<td align="right">2.002776</td>
+<td align="right">2.094133</td>
+<td align="right">0.09135670</td>
+</tr>
+<tr class="odd">
+<td align="right">0.45</td>
+<td align="right">2.043456</td>
+<td align="right">2.131043</td>
+<td align="right">0.08758671</td>
+</tr>
+<tr class="even">
+<td align="right">0.50</td>
+<td align="right">2.032202</td>
+<td align="right">2.032202</td>
+<td align="right">0.00000023</td>
+</tr>
+</tbody>
+</table>
+<p>The native LQTE path follows the same rearranged counterfactual-CDF
+construction as the upstream Stata command. Small differences can occur
+because the original Stata implementation stores intermediate empirical
+CDFs as Stata floats.</p>
+<p>LQTE requires binary <code>G</code>, <code>T</code>, and
+<code>D</code>, with no covariates.</p>
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="kw">use</span> <span class="st">&quot;stata-parity-core-fixture.dta&quot;</span>, <span class="kw">clear</span></span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a>fuzzydid <span class="fu">y</span> g t <span class="kw">d</span>, lqte</span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(b_LQTE)</span></code></pre></div>
+</div>
+<div id="multi-period-designs" class="section level1">
+<h1>Multi-Period Designs</h1>
+<p>For more than two periods, use <code>group_forward</code>:</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">7</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>n_mp <span class="ot">&lt;-</span> <span class="dv">70</span></span>
+<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>make_mp_cell <span class="ot">&lt;-</span> <span class="cf">function</span>(gb, gf, t, prob, <span class="at">shift =</span> <span class="dv">0</span>) {</span>
+<span id="cb27-5"><a href="#cb27-5" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n_mp, <span class="dv">1</span>, prob)</span>
+<span id="cb27-6"><a href="#cb27-6" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fl">0.35</span> <span class="sc">*</span> t <span class="sc">+</span> <span class="fl">1.6</span> <span class="sc">*</span> d <span class="sc">+</span> shift <span class="sc">+</span> <span class="fu">rnorm</span>(n_mp, <span class="at">sd =</span> <span class="fl">0.25</span>)</span>
+<span id="cb27-7"><a href="#cb27-7" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">y =</span> y, <span class="at">d =</span> d, <span class="at">gb =</span> gb, <span class="at">gf =</span> gf, <span class="at">t =</span> t)</span>
+<span id="cb27-8"><a href="#cb27-8" tabindex="-1"></a>}</span>
+<span id="cb27-9"><a href="#cb27-9" tabindex="-1"></a></span>
+<span id="cb27-10"><a href="#cb27-10" tabindex="-1"></a>df_mp <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb27-11"><a href="#cb27-11" tabindex="-1"></a>  <span class="fu">make_mp_cell</span>(<span class="at">gb =</span> <span class="dv">0</span>, <span class="at">gf =</span> <span class="dv">0</span>, <span class="at">t =</span> <span class="dv">0</span>, <span class="at">prob =</span> <span class="fl">0.20</span>),</span>
+<span id="cb27-12"><a href="#cb27-12" tabindex="-1"></a>  <span class="fu">make_mp_cell</span>(<span class="at">gb =</span> <span class="dv">0</span>, <span class="at">gf =</span> <span class="dv">0</span>, <span class="at">t =</span> <span class="dv">1</span>, <span class="at">prob =</span> <span class="fl">0.30</span>),</span>
+<span id="cb27-13"><a href="#cb27-13" tabindex="-1"></a>  <span class="fu">make_mp_cell</span>(<span class="at">gb =</span> <span class="dv">0</span>, <span class="at">gf =</span> <span class="dv">0</span>, <span class="at">t =</span> <span class="dv">2</span>, <span class="at">prob =</span> <span class="fl">0.35</span>),</span>
+<span id="cb27-14"><a href="#cb27-14" tabindex="-1"></a>  <span class="fu">make_mp_cell</span>(<span class="at">gb =</span> <span class="dv">0</span>, <span class="at">gf =</span> <span class="dv">1</span>, <span class="at">t =</span> <span class="dv">0</span>, <span class="at">prob =</span> <span class="fl">0.30</span>, <span class="at">shift =</span> <span class="fl">0.2</span>),</span>
+<span id="cb27-15"><a href="#cb27-15" tabindex="-1"></a>  <span class="fu">make_mp_cell</span>(<span class="at">gb =</span> <span class="dv">1</span>, <span class="at">gf =</span> <span class="dv">1</span>, <span class="at">t =</span> <span class="dv">1</span>, <span class="at">prob =</span> <span class="fl">0.60</span>, <span class="at">shift =</span> <span class="fl">0.8</span>),</span>
+<span id="cb27-16"><a href="#cb27-16" tabindex="-1"></a>  <span class="fu">make_mp_cell</span>(<span class="at">gb =</span> <span class="dv">1</span>, <span class="at">gf =</span> <span class="dv">0</span>, <span class="at">t =</span> <span class="dv">2</span>, <span class="at">prob =</span> <span class="fl">0.75</span>, <span class="at">shift =</span> <span class="fl">1.1</span>)</span>
+<span id="cb27-17"><a href="#cb27-17" tabindex="-1"></a>)</span>
+<span id="cb27-18"><a href="#cb27-18" tabindex="-1"></a></span>
+<span id="cb27-19"><a href="#cb27-19" tabindex="-1"></a>fit_mp <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(</span>
+<span id="cb27-20"><a href="#cb27-20" tabindex="-1"></a>  <span class="at">data =</span> df_mp,</span>
+<span id="cb27-21"><a href="#cb27-21" tabindex="-1"></a>  <span class="at">formula =</span> y <span class="sc">~</span> d,</span>
+<span id="cb27-22"><a href="#cb27-22" tabindex="-1"></a>  <span class="at">group =</span> <span class="st">&quot;gb&quot;</span>,</span>
+<span id="cb27-23"><a href="#cb27-23" tabindex="-1"></a>  <span class="at">group_forward =</span> <span class="st">&quot;gf&quot;</span>,</span>
+<span id="cb27-24"><a href="#cb27-24" tabindex="-1"></a>  <span class="at">time =</span> <span class="st">&quot;t&quot;</span>,</span>
+<span id="cb27-25"><a href="#cb27-25" tabindex="-1"></a>  <span class="at">did =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb27-26"><a href="#cb27-26" tabindex="-1"></a>  <span class="at">tc =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb27-27"><a href="#cb27-27" tabindex="-1"></a>  <span class="at">nose =</span> <span class="cn">TRUE</span></span>
+<span id="cb27-28"><a href="#cb27-28" tabindex="-1"></a>)</span>
+<span id="cb27-29"><a href="#cb27-29" tabindex="-1"></a></span>
+<span id="cb27-30"><a href="#cb27-30" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(fit_mp<span class="sc">$</span>late)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">estimator</th>
+<th align="right">estimate</th>
+<th align="right">std.error</th>
+<th align="right">conf.low</th>
+<th align="right">conf.high</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">W_DID</td>
+<td align="right">4.769522</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+</tr>
+<tr class="even">
+<td align="left">W_TC</td>
+<td align="right">4.294036</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+<td align="right">NA</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a></span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">requireNamespace</span>(<span class="st">&quot;haven&quot;</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)) {</span>
+<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a>  haven<span class="sc">::</span><span class="fu">write_dta</span>(df_mp, <span class="st">&quot;stata-parity-multiperiod-fixture.dta&quot;</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a>}</span></code></pre></div>
+<p>Equivalent Stata code:</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a><span class="kw">use</span> <span class="st">&quot;stata-parity-multiperiod-fixture.dta&quot;</span>, <span class="kw">clear</span></span>
+<span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a>fuzzydid <span class="fu">y</span> gb t <span class="kw">d</span>, groupf(gf) did tc</span>
+<span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> <span class="fu">e</span>(b_LATE)</span></code></pre></div>
+</div>
+<div id="bootstrap-diagnostics" class="section level1">
+<h1>Bootstrap Diagnostics</h1>
+<p>The object also tracks bootstrap failures (degenerate resamples):</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>df_diag <span class="ot">&lt;-</span> parity_fixture</span>
+<span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a>df_diag<span class="sc">$</span>cl <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="fu">seq_len</span>(<span class="dv">24</span><span class="dt">L</span>), <span class="at">each =</span> <span class="dv">20</span><span class="dt">L</span>)</span>
+<span id="cb30-3"><a href="#cb30-3" tabindex="-1"></a></span>
+<span id="cb30-4"><a href="#cb30-4" tabindex="-1"></a>fit_diag <span class="ot">&lt;-</span> <span class="fu">fuzzydid</span>(</span>
+<span id="cb30-5"><a href="#cb30-5" tabindex="-1"></a>  <span class="at">data =</span> df_diag,</span>
+<span id="cb30-6"><a href="#cb30-6" tabindex="-1"></a>  <span class="at">formula =</span> y <span class="sc">~</span> d,</span>
+<span id="cb30-7"><a href="#cb30-7" tabindex="-1"></a>  <span class="at">group =</span> <span class="st">&quot;g&quot;</span>,</span>
+<span id="cb30-8"><a href="#cb30-8" tabindex="-1"></a>  <span class="at">time =</span> <span class="st">&quot;t&quot;</span>,</span>
+<span id="cb30-9"><a href="#cb30-9" tabindex="-1"></a>  <span class="at">did =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb30-10"><a href="#cb30-10" tabindex="-1"></a>  <span class="at">tc =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb30-11"><a href="#cb30-11" tabindex="-1"></a>  <span class="at">cic =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb30-12"><a href="#cb30-12" tabindex="-1"></a>  <span class="at">cluster =</span> <span class="st">&quot;cl&quot;</span>,</span>
+<span id="cb30-13"><a href="#cb30-13" tabindex="-1"></a>  <span class="at">breps =</span> <span class="dv">20</span>,</span>
+<span id="cb30-14"><a href="#cb30-14" tabindex="-1"></a>  <span class="at">seed =</span> <span class="dv">1</span></span>
+<span id="cb30-15"><a href="#cb30-15" tabindex="-1"></a>)</span>
+<span id="cb30-16"><a href="#cb30-16" tabindex="-1"></a></span>
+<span id="cb30-17"><a href="#cb30-17" tabindex="-1"></a>diag_cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb30-18"><a href="#cb30-18" tabindex="-1"></a>  <span class="at">metric =</span> <span class="fu">c</span>(<span class="st">&quot;N.reps&quot;</span>, <span class="st">&quot;N.misreps&quot;</span>, <span class="st">&quot;Share.failures&quot;</span>),</span>
+<span id="cb30-19"><a href="#cb30-19" tabindex="-1"></a>  <span class="at">R =</span> <span class="fu">c</span>(fit_diag<span class="sc">$</span>n_reps, fit_diag<span class="sc">$</span>n_misreps, fit_diag<span class="sc">$</span>share_failures),</span>
+<span id="cb30-20"><a href="#cb30-20" tabindex="-1"></a>  <span class="at">Reference =</span> <span class="fu">c</span>(</span>
+<span id="cb30-21"><a href="#cb30-21" tabindex="-1"></a>    native_cluster[[<span class="st">&quot;n_reps&quot;</span>]],</span>
+<span id="cb30-22"><a href="#cb30-22" tabindex="-1"></a>    native_cluster[[<span class="st">&quot;n_misreps&quot;</span>]],</span>
+<span id="cb30-23"><a href="#cb30-23" tabindex="-1"></a>    native_cluster[[<span class="st">&quot;share_failures&quot;</span>]]</span>
+<span id="cb30-24"><a href="#cb30-24" tabindex="-1"></a>  ),</span>
+<span id="cb30-25"><a href="#cb30-25" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb30-26"><a href="#cb30-26" tabindex="-1"></a>)</span>
+<span id="cb30-27"><a href="#cb30-27" tabindex="-1"></a></span>
+<span id="cb30-28"><a href="#cb30-28" tabindex="-1"></a>share_from_counts <span class="ot">&lt;-</span> <span class="cf">if</span> (diag_cmp<span class="sc">$</span>R[<span class="dv">1</span>] <span class="sc">&gt;</span> <span class="dv">0</span>) diag_cmp<span class="sc">$</span>R[<span class="dv">2</span>] <span class="sc">/</span> diag_cmp<span class="sc">$</span>R[<span class="dv">1</span>] <span class="cf">else</span> <span class="cn">NA_real_</span></span>
+<span id="cb30-29"><a href="#cb30-29" tabindex="-1"></a></span>
+<span id="cb30-30"><a href="#cb30-30" tabindex="-1"></a><span class="co"># These diagnostics are deterministic in R when the same bootstrap seed is used.</span></span>
+<span id="cb30-31"><a href="#cb30-31" tabindex="-1"></a>diag_cmp<span class="sc">$</span>Delta <span class="ot">&lt;-</span> diag_cmp<span class="sc">$</span>R <span class="sc">-</span> diag_cmp<span class="sc">$</span>Reference</span>
+<span id="cb30-32"><a href="#cb30-32" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(diag_cmp, <span class="at">digits =</span> <span class="dv">8</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">metric</th>
+<th align="right">R</th>
+<th align="right">Reference</th>
+<th align="right">Delta</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">N.reps</td>
+<td align="right">20.00</td>
+<td align="right">20.00</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">N.misreps</td>
+<td align="right">3.00</td>
+<td align="right">3.00</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">Share.failures</td>
+<td align="right">0.15</td>
+<td align="right">0.15</td>
+<td align="right">0</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a></span>
+<span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">requireNamespace</span>(<span class="st">&quot;haven&quot;</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)) {</span>
+<span id="cb31-3"><a href="#cb31-3" tabindex="-1"></a>  haven<span class="sc">::</span><span class="fu">write_dta</span>(df_diag, <span class="st">&quot;stata-parity-cluster-fixture.dta&quot;</span>)</span>
+<span id="cb31-4"><a href="#cb31-4" tabindex="-1"></a>}</span></code></pre></div>
+<p>Stata can run the same clustered bootstrap command:</p>
+<div class="sourceCode" id="cb32"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a><span class="kw">use</span> <span class="st">&quot;stata-parity-cluster-fixture.dta&quot;</span>, <span class="kw">clear</span></span>
+<span id="cb32-2"><a href="#cb32-2" tabindex="-1"></a>fuzzydid <span class="fu">y</span> g t <span class="kw">d</span>, did tc cic <span class="kw">cluster</span>(cl) breps(20)</span></code></pre></div>
+<p>The Stata command does not expose <code>N_misreps</code> or
+<code>share_failures</code> directly, so the table above is tracked as a
+deterministic native regression check rather than a stored-scalar parity
+assertion.</p>
+</div>
+<div id="references" class="section level1">
+<h1>References</h1>
+<p>de Chaisemartin, C. and D’Haultfoeuille, X. (2018). <em>Fuzzy
+Differences-in-Differences</em>. <em>Review of Economic Studies</em>,
+85(2): 999-1028. <a href="doi:10.1093/restud/rdx049" class="uri">doi:10.1093/restud/rdx049</a>.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
